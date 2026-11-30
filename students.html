@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registered Students</title>
+</head>
+<body>
+<div class="container wide">
+
+    <h1>Registered Students</h1>
+
+    <!-- البحث -->
+    <form method="get" action="{{ url_for('view_students') }}" class="search-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search by name, email, phone or course">
+        <button type="submit">Search</button>
+        {% if q %}<a href="{{ url_for('view_students') }}" class="view-btn gray">Clear</a>{% endif %}
+    </form>
+
+    <p class="count">Total: <b id="count">{{ students|length }}</b></p>
+    <p id="toast"></p>
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Name</th><th>Email</th><th>Phone</th>
+                <th>Age</th><th>Gender</th><th>Course</th><th>Address</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+                <tbody id="tbody">
+            {% for s in students %}
+            <tr id="row-{{ s['id'] }}">
+                <td>{{ s["id"] }}</td>
+                <td>{{ s["name"] }}</td>
+                <td>{{ s["email"] }}</td>
+                <td>{{ s["phone"] }}</td>
+                <td>{{ s["age"] }}</td>
+                <td>{{ s["gender"] }}</td>
+                <td>{{ s["course"] }}</td>
+                <td>{{ s["address"] }}</td>
+                <td>
+                    <button class="btn-edit" data-id="{{ s['id'] }}">Edit</button>
+                    <button class="btn-delete" data-id="{{ s['id'] }}">Delete</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9">No students found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+
+    <a href="{{ url_for('home') }}" class="view-btn">+ Add New Student</a>
+</div>
+
+<!-- نافذة التعديل -->
+<div id="editModal" class="modal">
+    <div class="modal-box">
+        <h2>Edit Student</h2>
+        <form id="editForm">
+            <label>Full Name</label>
+            <input type="text" name="name" required>
+
+            <label>Email</label>
+            <input type="email" name="email" required>
+
+            <label>Phone</label>
+            <input type="tel" name="phone" required>
+
+            <label>Age</label>
+            <input type="number" name="age" min="1" max="120" required>
+
+            <label>Gender</label>
+            <select name="gender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+
+            <label>Course</label>
+            <select name="course" required>
+                <option value="BCA">BCA</option>
+                <option value="BBA">BBA</option>
+                <option value="BCom">BCom</option>
+                <option value="MCA">MCA</option>
+            </select>
+
+            <label>Address</label>
+            <textarea name="address" required></textarea>
+
+            <div class="modal-actions">
+                <button type="submit" class="btn-edit">Save Changes</button>
+                <button type="button" class="btn-delete" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+<script>
+const modal = document.getElementById("editModal");
+const editForm = document.getElementById("editForm");
+const toast = document.getElementById("toast");
+let currentId = null;
+
+function showToast(text, ok = true) {
+    toast.textContent = text;
+    toast.className = ok ? "success" : "error";
+    setTimeout(() => { toast.textContent = ""; toast.className = ""; }, 3000);
+}
+
+function closeModal() { modal.classList.remove("show"); }
+
+function checkAuth(res) {
+    if (res.status === 401) { window.location.href = "/login"; return false; }
+    return true;
+}
+
+async function openEdit(id) {
+    const res = await fetch("/api/students/" + id);
+    if (!checkAuth(res)) return;
+    if (!res.ok) return showToast("Student not found", false);
+
+    const student = await res.json();
+    currentId = id;
+    ["name", "email", "phone", "age", "gender", "course_id", "address"].forEach(f => {
+        editForm.elements[f].value = student[f];
+    });
+    modal.classList.add("show");
+}
+
+editForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(editForm));
+    const res = await fetch("/api/students/" + currentId, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    });
+    if (!checkAuth(res)) return;
+    const result = await res.json();
+    if (res.ok) {
+        closeModal();
+        showToast(result.message);
+        setTimeout(() => location.reload(), 700);
+    } else {
+        showToast(result.message, false);
+    }
+});
+
+async function deleteStudent(id) {
+    if (!confirm("Are you sure you want to delete this student?")) return;
+    const res = await fetch("/api/students/" + id, { method: "DELETE" });
+    if (!checkAuth(res)) return;
+    const result = await res.json();
+    if (res.ok) {
+        showToast(result.message);
+        setTimeout(() => location.reload(), 600);
+    } else {
+        showToast(result.message, false);
+    }
+}
+
+document.getElementById("tbody").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-id]");
+    if (!btn) return;
+    if (btn.classList.contains("btn-edit")) openEdit(btn.dataset.id);
+    else if (btn.classList.contains("btn-delete")) deleteStudent(btn.dataset.id);
+});
+
+document.getElementById("cancelBtn").addEventListener("click", closeModal);
+modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+</script>
+</html>

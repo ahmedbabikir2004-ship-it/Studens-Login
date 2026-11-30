@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Courses</title>
+</head>
+<body>
+<div class="container wide">
+
+    <div class="topbar">
+        <h1>Courses</h1>
+        <div class="nav">
+            <a href="{{ url_for('view_students') }}" class="view-btn">Students</a>
+            <a href="{{ url_for('stats') }}" class="view-btn">Statistics</a>
+            <a href="{{ url_for('logout') }}" class="view-btn gray">Logout</a>
+        </div>
+    </div>
+
+    <form id="addForm" class="inline-form">
+        <input type="text" name="code" placeholder="Code (e.g. BSc)" maxlength="20" required>
+        <input type="text" name="title" placeholder="Course title" maxlength="100" required>
+        <button type="submit">+ Add Course</button>
+    </form>
+
+    <p id="toast"></p>
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Code</th><th>Title</th><th>Students</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="tbody">
+            {% for c in courses %}
+            <tr>
+                <td>{{ c["id"] }}</td>
+                <td>{{ c["code"] }}</td>
+                <td>{{ c["title"] }}</td>
+                <td>{{ c["students"] }}</td>
+                <td>
+                    <button class="btn-edit" data-id="{{ c['id'] }}"
+                            data-code="{{ c['code'] }}" data-title="{{ c['title'] }}">Edit</button>
+                    <button class="btn-delete" data-id="{{ c['id'] }}">Delete</button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No courses yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<div id="editModal" class="modal">
+    <div class="modal-box">
+        <h2>Edit Course</h2>
+        <form id="editForm">
+            <label>Code</label>
+            <input type="text" name="code" maxlength="20" required>
+            <label>Title</label>
+            <input type="text" name="title" maxlength="100" required>
+            <div class="modal-actions">
+                <button type="submit" class="btn-edit">Save Changes</button>
+                <button type="button" class="btn-delete" id="cancelBtn">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='courses.js') }}"></script>
+</body>
+</html>
